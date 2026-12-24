@@ -29,8 +29,11 @@ class ChatService {
   }) async {
     final chatId = ChatThread.directChatId(currentUid, otherUid);
     final chatReference = _firestore.collection('chats').doc(chatId);
-    final existingChat = await chatReference.get();
-    if (existingChat.exists) {
+    final existingChats = await _firestore
+        .collection('chats')
+        .where('memberIds', arrayContains: currentUid)
+        .get();
+    if (existingChats.docs.any((document) => document.id == chatId)) {
       return chatId;
     }
 
