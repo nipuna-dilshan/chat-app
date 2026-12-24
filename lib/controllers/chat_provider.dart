@@ -170,17 +170,29 @@ class ChatProvider extends ChangeNotifier {
   }
 
   String _firebaseErrorMessage(FirebaseException error) {
-    if (error.code == 'unavailable' || error.code == 'network-request-failed') {
-      return 'Could not connect. Check your internet connection and try again.';
-    }
-    return 'Chats could not be loaded. Please try again.';
+    return switch (error.code) {
+      'unavailable' || 'network-request-failed' =>
+        'Could not connect. Check your internet connection and try again.',
+      'permission-denied' =>
+        'Chat access was denied. Check the deployed Firestore chat rules.',
+      'failed-precondition' =>
+        'The chat list index is not ready. Check the Firestore indexes.',
+      'unauthenticated' => 'Please sign in again to load your chats.',
+      _ => 'Chats could not be loaded. Please try again.',
+    };
   }
 
   String _createErrorMessage(FirebaseException error) {
-    if (error.code == 'unavailable' || error.code == 'network-request-failed') {
-      return 'Could not connect. Check your internet connection and try again.';
-    }
-    return 'We could not start that chat. Please try again.';
+    return switch (error.code) {
+      'unavailable' || 'network-request-failed' =>
+        'Could not connect. Check your internet connection and try again.',
+      'permission-denied' =>
+        'Chat creation was denied. Check the deployed Firestore chat rules.',
+      'failed-precondition' =>
+        'The chat service is not ready yet. Check the Firestore indexes.',
+      'unauthenticated' => 'Please sign in again to start a chat.',
+      _ => 'We could not start that chat. Please try again.',
+    };
   }
 
   @override
