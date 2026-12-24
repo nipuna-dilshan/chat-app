@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../contacts/contacts_screen.dart';
+import '../chat/chat_list_screen.dart';
 import '../settings/settings_screen.dart';
-import 'chat_home_tab.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -14,17 +14,13 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
-  void _openContacts() {
-    setState(() => _selectedIndex = 1);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: _selectedIndex,
         children: [
-          ChatHomeTab(onOpenContacts: _openContacts),
+          const ChatListScreen(),
           const ContactsScreen(),
           const SettingsScreen(),
         ],

@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'controllers/auth_provider.dart';
+import 'controllers/chat_provider.dart';
 import 'controllers/contacts_provider.dart';
 import 'controllers/profile_provider.dart';
 import 'firebase_options.dart';
 import 'screens/auth/splash_screen.dart';
 import 'services/auth_service.dart';
+import 'services/chat_service.dart';
 import 'services/user_service.dart';
 import 'theme/app_theme.dart';
 
@@ -19,6 +21,7 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider(AuthService())),
+        ChangeNotifierProvider(create: (_) => ChatProvider(ChatService())),
         ChangeNotifierProvider(create: (_) => ProfileProvider(userService)),
         ChangeNotifierProvider(create: (_) => ContactsProvider(userService)),
       ],

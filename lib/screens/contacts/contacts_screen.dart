@@ -8,7 +8,16 @@ import '../../models/user_profile.dart';
 import '../../theme/app_spacing.dart';
 
 class ContactsScreen extends StatefulWidget {
-  const ContactsScreen({super.key});
+  const ContactsScreen({
+    this.onContactSelected,
+    this.onCreateGroup,
+    this.selectionInProgress = false,
+    super.key,
+  });
+
+  final ValueChanged<UserProfile>? onContactSelected;
+  final VoidCallback? onCreateGroup;
+  final bool selectionInProgress;
 
   @override
   State<ContactsScreen> createState() => _ContactsScreenState();
@@ -40,7 +49,14 @@ class _ContactsScreenState extends State<ContactsScreen> {
   @override
   Widget build(BuildContext context) {
     final contactsProvider = context.watch<ContactsProvider>();
-    final contacts = contactsProvider.filteredContacts;
+    final searchQuery = _searchController.text.trim().toLowerCase();
+    final contacts = contactsProvider.contacts
+        .where(
+          (contact) =>
+              contact.name.toLowerCase().contains(searchQuery) ||
+              contact.email.toLowerCase().contains(searchQuery),
+        )
+        .toList(growable: false);
     final textTheme = Theme.of(context).textTheme;
 
     return SafeArea(
@@ -54,11 +70,22 @@ class _ContactsScreenState extends State<ContactsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('New chat', style: textTheme.headlineMedium),
+            if (widget.onContactSelected == null)
+              Text('Contacts', style: textTheme.headlineMedium)
+            else
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.arrow_back),
+                  ),
+                  Text('New chat', style: textTheme.headlineMedium),
+                ],
+              ),
             const SizedBox(height: AppSpacing.lg),
             TextField(
               controller: _searchController,
-              onChanged: (value) => contactsProvider.searchQuery = value,
+              onChanged: (_) => setState(() {}),
               decoration:
                   const InputDecoration(
                     hintText: 'Search name or email',
@@ -71,6 +98,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
                   ),
             ),
             const SizedBox(height: AppSpacing.lg),
+            if (widget.onCreateGroup != null) ...[
+              _NewGroupRow(
+                onTap: widget.selectionInProgress ? null : widget.onCreateGroup,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+            ],
             Text(
               'People',
               style: textTheme.bodySmall?.copyWith(
@@ -79,7 +112,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
             ),
             const SizedBox(height: AppSpacing.sm),
             Expanded(
-              child: _buildContacts(context, contactsProvider, contacts),
+              child: _buildContacts(
+                context,
+                contactsProvider,
+                contacts,
+                searchQuery.isNotEmpty,
+              ),
             ),
           ],
         ),
@@ -91,6 +129,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
     BuildContext context,
     ContactsProvider provider,
     List<UserProfile> contacts,
+    bool isSearching,
   ) {
     final colorScheme = Theme.of(context).colorScheme;
     if (provider.isLoading && provider.contacts.isEmpty) {
@@ -103,9 +142,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
       );
     }
     if (contacts.isEmpty) {
-      final isSearching =
-          provider.filteredContacts.isEmpty &&
-          _searchController.text.trim().isNotEmpty;
       return Center(
         child: Text(
           isSearching
@@ -122,48 +158,108 @@ class _ContactsScreenState extends State<ContactsScreen> {
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       itemCount: contacts.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-      itemBuilder: (context, index) => _ContactRow(contact: contacts[index]),
+      itemBuilder: (context, index) => _ContactRow(
+        contact: contacts[index],
+        onTap: widget.onContactSelected == null || widget.selectionInProgress
+            ? null
+            : () => widget.onContactSelected!(contacts[index]),
+      ),
+    );
+  }
+}
+
+class _NewGroupRow extends StatelessWidget {
+  const _NewGroupRow({required this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadii.lg),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: colorScheme.secondary,
+              child: Icon(
+                Icons.group_add_outlined,
+                color: colorScheme.onSecondary,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('New group', style: textTheme.titleMedium),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Start a thread with your team or classmates',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
 class _ContactRow extends StatelessWidget {
-  const _ContactRow({required this.contact});
+  const _ContactRow({required this.contact, this.onTap});
 
   final UserProfile contact;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Row(
-      children: [
-        InitialsAvatar(name: contact.name, uid: contact.uid, size: 48),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                contact.name,
-                style: textTheme.titleMedium,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadii.lg),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Row(
+          children: [
+            InitialsAvatar(name: contact.name, uid: contact.uid, size: 48),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    contact.name,
+                    style: textTheme.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    contact.email,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                contact.email,
-                style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

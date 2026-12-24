@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 
 import '../../components/initials_avatar.dart';
 import '../../controllers/auth_provider.dart';
+import '../../controllers/chat_provider.dart';
+import '../../controllers/contacts_provider.dart';
 import '../../controllers/profile_provider.dart';
 import '../../models/user_profile.dart';
 import '../../theme/app_spacing.dart';
@@ -63,6 +65,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     if (succeeded) {
+      context.read<ChatProvider>().stopWatching();
+      context.read<ContactsProvider>().stopWatching();
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
         (_) => false,

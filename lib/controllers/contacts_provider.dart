@@ -14,32 +14,12 @@ class ContactsProvider extends ChangeNotifier {
   StreamSubscription<List<UserProfile>>? _subscription;
   String? _currentUid;
   List<UserProfile> _contacts = const [];
-  String _searchQuery = '';
   String? _errorMessage;
   bool _isLoading = false;
 
   List<UserProfile> get contacts => _contacts;
   String? get errorMessage => _errorMessage;
   bool get isLoading => _isLoading;
-
-  List<UserProfile> get filteredContacts {
-    final query = _searchQuery.trim().toLowerCase();
-    if (query.isEmpty) {
-      return _contacts;
-    }
-    return _contacts
-        .where(
-          (contact) =>
-              contact.name.toLowerCase().contains(query) ||
-              contact.email.toLowerCase().contains(query),
-        )
-        .toList(growable: false);
-  }
-
-  set searchQuery(String query) {
-    _searchQuery = query;
-    notifyListeners();
-  }
 
   void watchContacts(String currentUid) {
     if (_currentUid == currentUid && _subscription != null) {
@@ -49,19 +29,22 @@ class ContactsProvider extends ChangeNotifier {
     unawaited(_subscription?.cancel());
     _currentUid = currentUid;
     _contacts = const [];
-    _searchQuery = '';
     _errorMessage = null;
     _isLoading = true;
     notifyListeners();
 
-    _subscription = _userService.watchContacts().listen((users) {
-      _contacts = users
-          .where((user) => user.uid != currentUid)
-          .toList(growable: false);
-      _isLoading = false;
-      _errorMessage = null;
-      notifyListeners();
-    }, onError: _handleStreamError);
+    _subscription = _userService.watchContacts().listen(
+      (users) {
+        _contacts = users
+            .where((user) => user.uid != currentUid)
+            .toList(growable: false);
+        _isLoading = false;
+        _errorMessage = null;
+        notifyListeners();
+      },
+      onError: _handleStreamError,
+      onDone: () => _subscription = null,
+    );
   }
 
   void retry() {
@@ -73,7 +56,18 @@ class ContactsProvider extends ChangeNotifier {
     watchContacts(uid);
   }
 
+  void stopWatching() {
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+    _currentUid = null;
+    _contacts = const [];
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   void _handleStreamError(Object error) {
+    _subscription = null;
     _isLoading = false;
     _errorMessage =
         error is FirebaseException &&
