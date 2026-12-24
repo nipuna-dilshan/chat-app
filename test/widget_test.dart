@@ -9,10 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:chat_app/main.dart';
+import 'package:chat_app/components/initials_avatar.dart';
 import 'package:chat_app/theme/app_theme.dart';
 
 void main() {
-  testWidgets('builds Chatter with the configured themes', (
+  testWidgets('shows the designed splash with the configured themes', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MyApp());
@@ -21,5 +22,23 @@ void main() {
     expect(app.title, 'Chatter');
     expect(app.theme, same(AppTheme.light));
     expect(app.darkTheme, same(AppTheme.dark));
+    expect(find.text('Chatter'), findsOneWidget);
+  });
+
+  testWidgets('renders initials instead of a profile photo', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const InitialsAvatar(
+          name: 'Nethmi Perera',
+          uid: 'user-1',
+          size: 48,
+        ),
+      ),
+    );
+
+    expect(find.text('NP'), findsOneWidget);
   });
 }
